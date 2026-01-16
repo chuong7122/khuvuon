@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Khu Vườn Trên Mây - Full Features</title>
+    <style>
+        :root {
+            --sky-blue: #87CEEB; --cloud-white: #ffffff; --pot-color: #D2691E;
+            --stem-green: #228B22; --pot-gold: #FFD700; --pot-speed: #00BFFF; --pot-royal: #9370DB;
+        }
+
+        body {
+            margin: 0; background-color: var(--sky-blue); font-family: 'Arial', sans-serif;
+            overflow: hidden; display: flex; flex-direction: column; align-items: center;
+        }
+
+        /* Cursor Tools */
+        body.tool-water { cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text y="25" font-size="24">💧</text></svg>'), auto; }
+        body.tool-spray { cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text y="25" font-size="24">🛡️</text></svg>'), auto; }
+        body.tool-sickle { cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text y="25" font-size="24">🪓</text></svg>'), auto; }
+
+        #ui {
+            margin-top: 5px; padding: 10px; background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px; z-index: 1000; text-align: center; width: 700px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .inventory { display: flex; justify-content: center; gap: 8px; margin-top: 5px; }
+        .inv-item { padding: 4px 8px; border: 2px solid #333; border-radius: 8px; cursor: pointer; background: white; font-size: 11px; font-weight: bold; }
+
+        .cloud-platform {
+            position: relative; width: 550px; height: 80px; margin-top: 60px;
+            background: var(--cloud-white); border-radius: 50px; display: flex;
+            justify-content: space-around; align-items: flex-end; padding-bottom: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        #row-1 { z-index: 20; }
+        #row-2 { z-index: 10; margin-top: 80px; }
+
+        .plot { width: 60px; height: 80px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .pot { width: 40px; height: 22px; background: var(--pot-color); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; z-index: 5; cursor: pointer; border: 1px solid rgba(0,0,0,0.1); }
+        .plant { width: 6px; background: var(--stem-green); position: absolute; bottom: 22px; transition: height 0.5s; height: 0; z-index: 4; }
+        .fruit-icon { width: 24px; height: 24px; position: absolute; top: -20px; left: -9px; display: none; text-align: center; }
+        .flower { width: 18px; height: 18px; background: #FF69B4; border-radius: 50%; border: 2px dashed white; }
+
+        /* RADIAL MENU VÒNG TRÒN SÁT NHAU */
+        .radial-menu {
+            position: absolute; bottom: 10px; width: 100px; height: 100px;
+            display: none; justify-content: center; align-items: center; z-index: 200;
+        }
+        .menu-item {
+            position: absolute; width: 34px; height: 34px; border-radius: 50%;
+            background: white; border: 2px solid #555; display: flex;
+            align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .m-water  { transform: translate(0, -38px); }
+        .m-pot    { transform: translate(33px, -19px); }
+        .m-spray  { transform: translate(33px, 19px); }
+        .m-sickle { transform: translate(0, 38px); }
+        .m-seed   { transform: translate(-33px, 19px); }
+        .m-close  { transform: translate(-33px, -19px); }
+
+        #pot-selector, #sale-panel, #seed-selector {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: white; padding: 20px; border-radius: 15px; z-index: 2000; box-shadow: 0 0 100px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        #sell-progress-container {
+            display: none; position: fixed; bottom: 10px; width: 280px; height: 20px;
+            background: #eee; border: 2px solid #333; border-radius: 10px; overflow: hidden; z-index: 1000;
+        }
+        #sell-progress-bar { width: 0%; height: 100%; background: #4CAF50; }
+        #btn-cancel-sale { position: absolute; right: 2px; top: 1px; background: red; color: white; border: none; border-radius: 50%; cursor: pointer; width: 16px; height: 16px; font-size: 9px; }
+
+        .status { font-size: 9px; position: absolute; top: -30px; background: white; padding: 2px 5px; border-radius: 5px; border: 1px solid #ddd; z-index: 10; }
+        .bug { width: 15px; height: 15px; background: red; border-radius: 50%; position: absolute; top: -10px; right: -5px; display: none; z-index: 15; }
+        button { padding: 6px 12px; margin: 4px; border-radius: 5px; border: 1px solid #ccc; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="ui">
+    <h3>Khu Vườn Trên Mây - Pro Edition</h3>
+    <p style="font-size: 13px; margin: 2px;">Vàng: <b style="color: #d4a017;"><span id="gold">500</span></b></p>
+    <div class="inventory">
+        <div class="inv-item" onclick="openSale('normal')">🌸: <span id="inv-normal">0</span></div>
+        <div class="inv-item" onclick="openSale('golden')">💰: <span id="inv-golden">0</span></div>
+        <div class="inv-item" onclick="openSale('wm_normal')">🍉: <span id="inv-wm_normal">0</span></div>
+        <div class="inv-item" onclick="openSale('wm_golden')">✨: <span id="inv-wm_golden">0</span></div>
+    </div>
+</div>
+
+<div class="cloud-platform" id="row-1"><div id="plots-container-1" style="display:contents;"></div></div>
+<div class="cloud-platform" id="row-2"><div id="plots-container-2" style="display:contents;"></div></div>
+
+<div id="seed-selector">
+    <h4>Chọn Giống Cây</h4>
+    <button onclick="selectSeed('flower')" style="background: #fff0f5;">🌸 Hoa (50$)</button>
+    <button onclick="selectSeed('watermelon')" style="background: #e6fffa;">🍉 Dưa Hấu (200$)</button>
+    <hr><button onclick="closeModals()">Đóng</button>
+</div>
+
+<div id="pot-selector">
+    <h4>Đổi Bình Hoa</h4>
+    <button onclick="applyPot('gold')" style="background: var(--pot-gold);">Bình Vàng</button>
+    <button onclick="applyPot('speed')" style="background: var(--pot-speed); color: white;">Tốc Độ</button>
+    <button onclick="applyPot('royal')" style="background: var(--pot-royal); color: white;">Quý Tộc</button>
+    <button onclick="applyPot('normal')" style="background: var(--pot-color); color: white;">Thường</button>
+    <hr><button onclick="closeModals()">Đóng</button>
+</div>
+
+<div id="sale-panel">
+    <h4 id="sale-title">Đăng Bán</h4>
+    Số lượng: <input type="number" id="sale-amount" min="1" style="width:60px"><br><br>
+    Tổng giá bán: <input type="number" id="sale-price" min="1" style="width:100px"> Vàng<br><br>
+    <button onclick="confirmSale()" style="background:#4CAF50; color:white">XÁC NHẬN BÁN</button>
+    <button onclick="closeModals()">HỦY</button>
+</div>
+
+<div id="sell-progress-container">
+    <div id="sell-label" style="position:absolute; width:100%; text-align:center; font-size:9px; line-height:20px; font-weight:bold;">ĐANG TÌM KHÁCH...</div>
+    <div id="sell-progress-bar"></div>
+    <button id="btn-cancel-sale" onclick="cancelSale()">X</button>
+</div>
+
+<script>
+    let gold = 500;
+    let selectedIdx = null;
+    let currentTool = null;
+    let inventory = { normal: 0, golden: 0, wm_normal: 0, wm_golden: 0 };
+    let currentSale = null;
+    let saleAnimId = null;
+    let selectedType = '';
+
+    const plots = Array(8).fill(null).map(() => ({ 
+        state: 'empty', type: 'normal', hasBug: false, height: 0, isGolden: false, seedType: 'flower' 
+    }));
+
+    function createPlots() {
+        for(let i=0; i<8; i++) {
+            const container = i < 4 ? 'plots-container-1' : 'plots-container-2';
+            document.getElementById(container).innerHTML += `
+                <div class="plot" onmouseenter="liaAction(${i})">
+                    <div id="status-${i}" class="status">Trống</div>
+                    <div class="radial-menu" id="menu-${i}">
+                        <div class="menu-item m-water" onclick="setTool('water')">💧</div>
+                        <div class="menu-item m-pot" onclick="openPotMenu(${i})">🏺</div>
+                        <div class="menu-item m-spray" onclick="setTool('spray')">🛡️</div>
+                        <div class="menu-item m-sickle" onclick="setTool('sickle')">🪓</div>
+                        <div class="menu-item m-seed" style="background:#e1f5fe" onclick="openSeedMenu(${i})">🌱</div>
+                        <div class="menu-item m-close" style="background:#ffebee" onclick="toggleMenu(-1)">❌</div>
+                    </div>
+                    <div id="bug-${i}" class="bug"></div>
+                    <div id="plant-${i}" class="plant"><div id="fruit-${i}" class="fruit-icon"></div></div>
+                    <div class="pot" id="pot-style-${i}" onclick="toggleMenu(${i})"></div>
+                </div>`;
+        }
+    }
+    createPlots();
+
+    function toggleMenu(i) {
+        document.querySelectorAll('.radial-menu').forEach((m, idx) => m.style.display = (idx === i) ? 'flex' : 'none');
+    }
+
+    function setTool(tool) {
+        currentTool = tool;
+        document.body.className = 'tool-' + tool;
+        toggleMenu(-1);
+    }
+
+    function openPotMenu(i) { selectedIdx = i; document.getElementById('pot-selector').style.display = 'block'; toggleMenu(-1); }
+    function openSeedMenu(i) { selectedIdx = i; document.getElementById('seed-selector').style.display = 'block'; toggleMenu(-1); }
+
+    function selectSeed(seed) {
+        plots[selectedIdx].seedType = seed;
+        alert("Đã chọn giống: " + (seed === 'flower' ? "Hoa" : "Dưa hấu"));
+        closeModals();
+    }
+
+    function applyPot(type) {
+        plots[selectedIdx].type = type;
+        const colors = { gold: 'var(--pot-gold)', speed: 'var(--pot-speed)', royal: 'var(--pot-royal)', normal: 'var(--pot-color)' };
+        document.getElementById(`pot-style-${selectedIdx}`).style.backgroundColor = colors[type];
+        closeModals();
+    }
+
+    function liaAction(i) {
+        const p = plots[i];
+        const cost = p.seedType === 'watermelon' ? 200 : 50;
+        if (currentTool === 'water' && p.state === 'empty') {
+            if (gold >= cost) {
+                gold -= cost; updateUI();
+                p.state = 'growing';
+                p.isGolden = (p.type === 'gold' && Math.random() < 0.5) || (p.type === 'royal' && Math.random() < 0.25);
+                document.getElementById(`status-${i}`).innerText = '🌱...';
+                grow(i);
+            }
+        } else if (currentTool === 'spray' && p.hasBug) {
+            p.hasBug = false;
+            document.getElementById(`bug-${i}`).style.display = 'none';
+            document.getElementById(`status-${i}`).innerText = '🌱...';
+        } else if (currentTool === 'sickle' && p.state === 'ready') {
+            const prefix = p.seedType === 'watermelon' ? 'wm_' : '';
+            inventory[prefix + (p.isGolden ? 'golden' : 'normal')]++;
+            p.state = 'empty'; p.height = 0;
+            document.getElementById(`plant-${i}`).style.height = '0px';
+            document.getElementById(`fruit-${i}`).style.display = 'none';
+            document.getElementById(`status-${i}`).innerText = 'Trống';
+            updateUI();
+        }
+    }
+
+    function grow(i) {
+        const p = plots[i];
+        let interval = setInterval(() => {
+            if (p.hasBug || p.state !== 'growing') return;
+            if (Math.random() < 0.08) {
+                p.hasBug = true;
+                document.getElementById(`bug-${i}`).style.display = 'block';
+                document.getElementById(`status-${i}`).innerText = '🐛!';
+            } else {
+                let speed = p.type === 'speed' ? 25 : (p.type === 'royal' ? 18 : 12);
+                p.height += speed;
+                document.getElementById(`plant-${i}`).style.height = p.height + 'px';
+                document.getElementById(`plant-${i}`).style.backgroundColor = p.isGolden ? 'gold' : 'var(--stem-green)';
+                if (p.height >= 70) {
+                    clearInterval(interval);
+                    p.state = 'ready';
+                    const f = document.getElementById(`fruit-${i}`);
+                    f.style.display = 'block';
+                    if(p.seedType === 'flower') f.innerHTML = '<div class="flower"></div>';
+                    else f.innerHTML = p.isGolden ? '🌕' : '🍉';
+                    document.getElementById(`status-${i}`).innerText = '✨!';
+                }
+            }
+        }, 1000);
+    }
+
+    function openSale(type) {
+        if (inventory[type] <= 0 || currentSale) return;
+        selectedType = type;
+        document.getElementById('sale-panel').style.display = 'block';
+        document.getElementById('sale-amount').value = inventory[type];
+        // Gợi ý giá cơ bản
+        let base = selectedType.includes('wm') ? (selectedType.includes('golden') ? 1000 : 400) : (selectedType.includes('golden') ? 250 : 100);
+        document.getElementById('sale-price').value = base * inventory[type];
+    }
+
+    function confirmSale() {
+        const amt = parseInt(document.getElementById('sale-amount').value);
+        const price = parseInt(document.getElementById('sale-price').value);
+        if (amt > inventory[selectedType] || amt < 1 || price < 1) return;
+
+        inventory[selectedType] -= amt;
+        currentSale = { type: selectedType, amount: amt, price: price };
+        closeModals();
+        updateUI();
+
+        // Thời gian chờ dựa trên giá (giá càng cao bán càng lâu)
+        let basePrice = currentSale.amount * (selectedType.includes('wm') ? 400 : 100);
+        const wait = 3000 * (price / basePrice); 
+        
+        document.getElementById('sell-progress-container').style.display = 'block';
+        const start = performance.now();
+
+        function step(now) {
+            const progress = now - start;
+            const per = Math.min((progress / wait) * 100, 100);
+            document.getElementById('sell-progress-bar').style.width = per + '%';
+            if (progress < wait) saleAnimId = requestAnimationFrame(step);
+            else {
+                gold += price;
+                stopSale();
+                alert("Đã bán thành công!");
+            }
+        }
+        saleAnimId = requestAnimationFrame(step);
+    }
+
+    function cancelSale() {
+        cancelAnimationFrame(saleAnimId);
+        inventory[currentSale.type] += currentSale.amount;
+        stopSale();
+        alert("Đã hủy đơn!");
+    }
+
+    function stopSale() {
+        currentSale = null;
+        document.getElementById('sell-progress-container').style.display = 'none';
+        updateUI();
+    }
+
+    window.onmousedown = (e) => { if(e.button === 2) { currentTool = null; document.body.className = ''; } };
+    function closeModals() { 
+        document.querySelectorAll('#pot-selector, #sale-panel, #seed-selector').forEach(m => m.style.display = 'none'); 
+    }
+    function updateUI() {
+        document.getElementById('gold').innerText = gold;
+        document.getElementById('inv-normal').innerText = inventory.normal;
+        document.getElementById('inv-golden').innerText = inventory.golden;
+        document.getElementById('inv-wm_normal').innerText = inventory.wm_normal;
+        document.getElementById('inv-wm_golden').innerText = inventory.wm_golden;
+    }
+</script>
+</body>
+</html>
